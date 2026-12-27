@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCAR-F Exam Simulator</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #667085; --line: #e3e6eb; --grid: #eceef2;
+    --accent: #3b5bdb; --ok: #2f9e44; --ok-bg: #ebfbee; --bad: #e03131; --bad-bg: #fff5f5; --flag: #f08c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161b; --card: #1d2027; --text: #e6e8ec; --muted: #9aa1ad; --line: #2d313a; --grid: #262a32;
+      --accent: #748ffc; --ok: #51cf66; --ok-bg: #16281b; --bad: #ff6b6b; --bad-bg: #2d1717; --flag: #ffa94d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 12px; } h3 { font-size: 14px; margin: 0 0 6px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+           padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small { padding: 4px 10px; font-size: 13px; }
+  button:disabled { opacity: .45; cursor: default; }
+  select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); max-width: 100%; }
+  label.mode { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; cursor: pointer; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .bar .right { display: flex; gap: 10px; align-items: center; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 18px; }
+  .timer.low { color: var(--bad); }
+  .stem p { margin: 0 0 10px; }
+  .context { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding: 6px 10px; margin-bottom: 14px; }
+  .select-n { display: inline-block; font-size: 13px; font-weight: 600; color: var(--flag); border: 1px solid var(--flag); border-radius: 99px; padding: 1px 10px; margin-bottom: 8px; }
+  code { background: var(--line); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; cursor: pointer; }
+  .opt:hover { border-color: var(--accent); }
+  .opt.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .opt .l { font-weight: 600; min-width: 18px; }
+  .nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 16px; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .grid button { padding: 6px 0; font-size: 12px; position: relative; }
+  .grid button.ans { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .grid button.part { border: 2px dashed var(--accent); }
+  .grid button.cur { outline: 2px solid var(--text); outline-offset: 1px; }
+  .grid button.flg::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--flag); }
+  .confirm { display: none; margin-top: 12px; padding: 12px; border: 1px solid var(--flag); border-radius: 8px; }
+  .paused-box { text-align: center; padding: 40px 20px; }
+  .big { font-size: 34px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 13px; }
+  .tablewrap { overflow-x: auto; }
+  .rv .opt { cursor: default; }
+  .rv .opt.right { border-color: var(--ok); background: var(--ok-bg); }
+  .rv .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
+  .tag.ok { color: var(--ok); border-color: var(--ok); } .tag.bad { color: var(--bad); border-color: var(--bad); }
+  .why { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 4px; }
+  .trend { margin-bottom: 14px; }
+  .trend svg { width: 100%; height: auto; display: block; }
+  .trend .ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .trend .pt { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+  .trend .hit { fill: transparent; cursor: default; }
+  .trend .gl { stroke: var(--grid); stroke-width: 1; }
+  .trend .ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+  .trend text { fill: var(--muted); font-size: 11px; }
+  .trend text.val { fill: var(--text); font-weight: 600; font-size: 12px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Start screen -->
+  <div id="start" class="hidden">
+    <div class="card">
+      <h1>CCAR-F Exam Simulator</h1>
+      <div class="muted">2 minutes per question (real exam pace) · answers hidden until you submit</div>
+    </div>
+    <div class="card">
+      <h2>New attempt</h2>
+      <div class="row"><b>Question set</b> <select id="set"></select></div>
+      <label class="mode"><input type="radio" name="mode" value="full" checked>
+        <div><b>Full test</b> <span id="fullInfo" class="muted"></span></div></label>
+      <label class="mode"><input type="radio" name="mode" value="scenario">
+        <div><b>One scenario</b><br><select id="scenario"></select></div></label>
+      <button class="primary" id="begin">Start</button>
+      <div class="muted" style="margin-top:10px">Keys: 1–5 or A–E select · ← → move · F flag · P pause</div>
+    </div>
+    <div class="card" id="trendCard">
+      <h2>Score trend <span class="muted">(full tests · official scenarios)</span></h2>
+      <div id="trends"></div>
+    </div>
+    <div class="card">
+      <h2>Attempt history</h2>
+      <div id="history" class="tablewrap"></div>
+    </div>
+  </div>
+
+  <!-- Exam screen -->
+  <div id="exam" class="hidden">
+    <div class="bar">
+      <div><b id="pos"></b> <span id="scn" class="muted"></span></div>
+      <div class="right"><div class="timer" id="timer"></div><button id="pause">Pause</button></div>
+    </div>
+    <div class="card paused-box hidden" id="pausedBox">
+      <h2>Test paused</h2>
+      <div class="muted" style="margin-bottom:16px">The timer is stopped and your answers are saved. You can close this tab and come back later. Keep the server running, or restart it with <code>python quiz/server.py</code>.</div>
+      <button class="primary" id="resume">Resume</button>
+    </div>
+    <div id="examBody">
+      <div class="card">
+        <div class="context hidden" id="context"></div>
+        <div class="select-n hidden" id="selectN"></div>
+        <div class="stem" id="stem"></div>
+        <div id="opts"></div>
+        <div class="nav">
+          <button id="prev">← Previous</button>
+          <button id="flag">Flag for review</button>
+          <button id="next">Next →</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="grid" id="grid"></div>
+        <div class="muted" style="margin:10px 0">Filled = answered · dashed = needs more selections · orange dot = flagged</div>
+        <button class="primary" id="submit">Submit test</button>
+        <div class="confirm" id="confirm">
+          <div id="confirmText" style="margin-bottom:10px"></div>
+          <button class="primary" id="confirmYes">Yes, submit</button> <button id="confirmNo">Keep going</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results screen -->
+  <div id="results" class="hidden">
+    <div class="card">
+      <div class="muted" id="resTitle"></div>
+      <div class="big" id="score"></div>
+      <div id="scoreMeta" class="muted"></div>
+    </div>
+    <div class="card"><h2>By scenario</h2><table id="perScn"></table></div>
+    <div class="card hidden" id="perDomCard"><h2>By domain</h2><table id="perDom"></table></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">Review</h2>
+        <label><input type="checkbox" id="wrongOnly"> Show only wrong / unanswered</label>
+      </div>
+    </div>
+    <div id="review"></div>
+    <button class="primary" id="again">Back to start</button>
+  </div>
+
+</div>
+<script>
+const KEY = "ccarf-attempt";
+const PASS_EST = 72, TARGET = 80;
+const $ = id => document.getElementById(id);
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
+  set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} },
+  clear() { try { localStorage.removeItem(KEY); } catch {} },
+};
+let S = null, tick = null, meta = null;
+
+function show(id) { for (const s of ["start", "exam", "results"]) $(s).classList.toggle("hidden", s !== id); }
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function md(text) {
+  return esc(text).split(/\n\s*\n/).map(p => "<p>" + p
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\n/g, "<br>") + "</p>").join("");
+}
+const inline = t => md(t).replace(/^<p>|<\/p>$/g, "");
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+
+// ---------- start screen ----------
+async function init() {
+  meta = await api("/api/sets");
+  $("set").innerHTML = meta.sets.map(s => `<option value="${s.id}">${esc(s.title)} (${s.total} Qs)</option>`).join("");
+  $("set").onchange = fillScenarios; fillScenarios();
+  S = store.get();
+  if (S && S.attempt_id) {
+    if (S.elapsed_ms === undefined) { S.elapsed_ms = 0; S.resumed_ms = S.started_ms; S.paused = false; S.pauses = 0; }
+    for (const [k, v] of Object.entries(S.answers)) if (!Array.isArray(v)) S.answers[k] = [v];
+    show("exam"); render(); startTimer(); setPaused(S.paused);
+  } else { show("start"); loadHistory(); }
+}
+
+function fillScenarios() {
+  const s = meta.sets.find(x => x.id === $("set").value), mins = n => n * meta.seconds_per_question / 60;
+  $("fullInfo").textContent = `· ${s.total} questions · ${mins(s.total)} min`;
+  $("scenario").innerHTML = s.scenarios.map(c =>
+    `<option value="${esc(c.name)}">${esc(c.name)} (${c.count} Qs, ${mins(c.count)} min)${c.official ? "" : " - unofficial"}</option>`).join("");
+}
+
+const fmtDate = iso => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const officialPct = a => (a.official_only || a.overall).pct;
+
+async function loadHistory() {
+  const h = await api("/api/history");
+  $("history").innerHTML = h.length ? `<table><tr><th>#</th><th>Date</th><th>Set</th><th>Mode</th><th>Score</th><th>Official</th><th>Time</th><th>Pauses</th><th></th></tr>` +
+    h.map((a, i) => `<tr><td>${i + 1}</td><td>${fmtDate(a.submitted_at)}</td><td>${esc(a.set_title)}</td>
+      <td>${a.mode === "full" ? "Full" : esc(a.scenario)}</td>
+      <td>${a.overall.correct}/${a.overall.total} (${a.overall.pct}%)</td>
+      <td>${a.official_only ? `${a.official_only.correct}/${a.official_only.total} (${a.official_only.pct}%)` : "—"}</td>
+      <td>${fmt(a.elapsed_sec)}</td><td>${a.pauses || 0}</td>
+      <td><button class="small" data-id="${a.id}">Review</button></td></tr>`).reverse().join("") + "</table>"
+    : `<div class="muted">No attempts yet.</div>`;
+  for (const b of $("history").querySelectorAll("button[data-id]"))
+    b.onclick = async () => showResults(await api("/api/attempt?id=" + encodeURIComponent(b.dataset.id)));
+  drawTrends(h.filter(a => a.mode === "full"));
+}
+
+// One small single-series line chart per question set (scores from different sets aren't comparable).
+function drawTrends(full) {
+  const bySet = {};
+  for (const a of full) (bySet[a.set] ||= { title: a.set_title, pts: [] }).pts.push(a);
+  const sets = Object.values(bySet);
+  $("trendCard").classList.toggle("hidden", !sets.length);
+  const W = 600, H = 150, L = 34, R = 70, T = 12, B = 22;
+  const y = v => T + (100 - v) / 100 * (H - T - B);
+  $("trends").innerHTML = sets.map(s => {
+    const n = s.pts.length, x = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
+    const grid = [0, 50, 100].map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
+    const refs = [[TARGET, "target 80%"], [PASS_EST, "pass ≈72%"]].map(([v, t]) =>
+      `<line class="ref" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - R + 6}" y="${y(v) + (v === TARGET ? -2 : 10)}">${t}</text>`).join("");
+    const path = s.pts.map((a, i) => `${i ? "L" : "M"}${x(i)},${y(officialPct(a))}`).join(" ");
+    const dots = s.pts.map((a, i) => {
+      const tip = `Attempt on ${fmtDate(a.submitted_at)}: ${officialPct(a)}% (${(a.official_only || a.overall).correct}/${(a.official_only || a.overall).total}), ${fmt(a.elapsed_sec)}, ${a.pauses || 0} pause(s)`;
+      return `<g><title>${esc(tip)}</title><circle class="pt" cx="${x(i)}" cy="${y(officialPct(a))}" r="5"/><circle class="hit" cx="${x(i)}" cy="${y(officialPct(a))}" r="14"/></g>` +
+        `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">#${i + 1}</text>`;
+    }).join("");
+    const last = s.pts[n - 1];
+    const label = `<text class="val" x="${x(n - 1)}" y="${y(officialPct(last)) - 10}" text-anchor="middle">${officialPct(last)}%</text>`;
+    return `<div class="trend"><h3>${esc(s.title)}</h3>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.title)} scores by attempt">${grid}${refs}${n > 1 ? `<path class="ln" d="${path}"/>` : ""}${dots}${label}</svg>
+      ${n === 1 ? '<div class="muted">One attempt so far. Take another full test on this set to see a trend.</div>' : ""}</div>`;
+  }).join("");
+}
+
+$("begin").onclick = async () => {
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  const a = await api("/api/start", { set: $("set").value, mode, scenario: mode === "scenario" ? $("scenario").value : null });
+  S = { ...a, started_ms: Date.now(), resumed_ms: Date.now(), elapsed_ms: 0, paused: false, pauses: 0,
+        answers: {}, flagged: [], cur: 0 };
+  store.set(S); show("exam"); render(); startTimer(); setPaused(false);
+};
+
+// ---------- exam ----------
+const picked = q => S.answers[q.qid] || [];
+const complete = q => picked(q).length === (q.select || 1);
+
+function render() {
+  const q = S.questions[S.cur], n = S.questions.length, sel = q.select || 1;
+  $("pos").textContent = `Question ${S.cur + 1} of ${n}`;
+  $("scn").textContent = "· " + q.scenario;
+  const showCtx = q.context && (S.cur === 0 || S.questions[S.cur - 1].scenario !== q.scenario || S.ctxAlways);
+  $("context").classList.toggle("hidden", !q.context);
+  $("context").innerHTML = q.context ? (showCtx ? `<b>Scenario:</b> ${inline(q.context)}` :
+    `<a href="#" id="ctxToggle">Show scenario context</a>`) : "";
+  if ($("ctxToggle")) $("ctxToggle").onclick = e => { e.preventDefault(); $("context").innerHTML = `<b>Scenario:</b> ${inline(q.context)}`; };
+  $("selectN").classList.toggle("hidden", sel === 1);
+  $("selectN").textContent = `Select ${sel === 2 ? "TWO" : sel}`;
+  $("stem").innerHTML = md(q.stem);
+  $("opts").innerHTML = q.options.map((o, i) =>
+    `<div class="opt ${picked(q).includes(o.id) ? "sel" : ""}" data-id="${o.id}"><span class="l">${"ABCDE"[i]})</span><span>${inline(o.text)}</span></div>`).join("");
+  for (const el of $("opts").children) el.onclick = () => pick(+el.dataset.id);
+  $("prev").disabled = S.cur === 0;
+  $("next").disabled = S.cur === n - 1;
+  $("flag").textContent = S.flagged.includes(q.qid) ? "Unflag" : "Flag for review";
+  $("grid").innerHTML = S.questions.map((x, i) =>
+    `<button data-i="${i}" class="${complete(x) ? "ans" : picked(x).length ? "part" : ""} ${i === S.cur ? "cur" : ""} ${S.flagged.includes(x.qid) ? "flg" : ""}">${x.number}</button>`).join("");
+  for (const b of $("grid").children) b.onclick = () => go(+b.dataset.i);
+}
+
+function pick(id) {
+  const q = S.questions[S.cur], sel = q.select || 1, cur = picked(q);
+  if (sel === 1) S.answers[q.qid] = [id];
+  else if (cur.includes(id)) S.answers[q.qid] = cur.filter(x => x !== id);
+  else if (cur.length < sel) S.answers[q.qid] = [...cur, id];
+  else return; // already at the limit: deselect one first
+  store.set(S); render();
+}
+function go(i) { S.cur = Math.max(0, Math.min(S.questions.length - 1, i)); store.set(S); render(); window.scrollTo(0, 0); }
+$("prev").onclick = () => go(S.cur - 1);
+$("next").onclick = () => go(S.cur + 1);
+$("flag").onclick = () => {
+  const id = S.questions[S.cur].qid;
+  S.flagged = S.flagged.includes(id) ? S.flagged.filter(x => x !== id) : [...S.flagged, id];
+  store.set(S); render();
+};
+
+// Time only counts while running: elapsed_ms holds time banked before the latest resume.
+function elapsedSec() { return Math.floor((S.elapsed_ms + (S.paused ? 0 : Date.now() - S.resumed_ms)) / 1000); }
+function setPaused(p) {
+  $("pausedBox").classList.toggle("hidden", !p);
+  $("examBody").classList.toggle("hidden", p);
+  $("pause").classList.toggle("hidden", p);
+}
+function pause() {
+  if (!S || S.paused) return;
+  S.elapsed_ms += Date.now() - S.resumed_ms; S.paused = true; S.pauses += 1;
+  store.set(S); setPaused(true);
+}
+function resume() { S.resumed_ms = Date.now(); S.paused = false; store.set(S); setPaused(false); render(); }
+$("pause").onclick = pause;
+$("resume").onclick = resume;
+// Closing or refreshing the tab mid-test pauses it, so time away isn't counted.
+window.addEventListener("pagehide", () => { if (S && S.attempt_id && !$("exam").classList.contains("hidden")) pause(); });
+
+document.addEventListener("keydown", e => {
+  if ($("exam").classList.contains("hidden") || e.target.tagName === "SELECT" || S.paused) return;
+  const k = e.key.toLowerCase(), opts = S.questions[S.cur].options;
+  if (k === "p") return pause();
+  const idx = k.length === 1 ? Math.max("12345".indexOf(k), "abcde".indexOf(k)) : -1;
+  if (idx >= 0 && idx < opts.length) pick(opts[idx].id);
+  else if (e.key === "ArrowRight") go(S.cur + 1);
+  else if (e.key === "ArrowLeft") go(S.cur - 1);
+  else if (k === "f") $("flag").click();
+});
+
+function remaining() { return Math.max(0, S.duration_sec - elapsedSec()); }
+function fmt(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); }
+function startTimer() {
+  clearInterval(tick);
+  const t = () => {
+    const r = remaining();
+    $("timer").textContent = "⏱ " + fmt(r);
+    $("timer").classList.toggle("low", r <= 600);
+    if (r === 0 && !S.paused) finish(true);
+  };
+  t(); tick = setInterval(t, 1000);
+}
+
+$("submit").onclick = () => {
+  const left = S.questions.filter(q => !complete(q)).length;
+  $("confirmText").textContent = left ? `${left} question(s) unanswered or incomplete. Submit anyway?` :
+    (S.flagged.length ? `${S.flagged.length} question(s) flagged. Submit anyway?` : "Submit your answers?");
+  $("confirm").style.display = "block";
+};
+$("confirmNo").onclick = () => $("confirm").style.display = "none";
+$("confirmYes").onclick = () => finish(false);
+
+async function finish(auto) {
+  clearInterval(tick);
+  try {
+    const res = await api("/api/submit", { attempt_id: S.attempt_id, answers: S.answers, flagged: S.flagged,
+      elapsed_sec: Math.min(S.duration_sec, elapsedSec()), auto_submitted: auto, pauses: S.pauses });
+    store.clear(); $("confirm").style.display = "none"; showResults(res);
+  } catch (err) {
+    $("confirmText").textContent = "Submit failed: " + err.message + ". Is the server still running?";
+    $("confirm").style.display = "block";
+  }
+}
+
+// ---------- results (fresh or from history) ----------
+const tallyRows = obj => Object.entries(obj).map(([k, t]) => `<tr><td>${esc(k)}</td><td>${t.correct}/${t.total} (${t.pct}%)</td></tr>`).join("");
+
+function showResults(res) {
+  const s = res.summary, o = s.overall;
+  $("resTitle").textContent = `${s.set_title || "Practice test"} · ${s.mode === "full" ? "Full test" : s.scenario} · ${fmtDate(s.submitted_at)}`;
+  $("score").textContent = `${o.correct}/${o.total} · ${o.pct}%`;
+  $("scoreMeta").innerHTML = [
+    s.official_only ? `Official scenarios only: ${s.official_only.correct}/${s.official_only.total} (${s.official_only.pct}%)` : "",
+    `Time used: ${fmt(s.elapsed_sec)} of ${fmt(s.duration_sec)}${s.auto_submitted ? " (time ran out)" : ""} · ${s.pauses ? `paused ${s.pauses} time(s)` : "no pauses"}`,
+    `Unanswered or incomplete: ${s.unanswered}`, `Saved to ${esc(res.saved_to)}`].filter(Boolean).join("<br>");
+  $("perScn").innerHTML = "<tr><th>Scenario</th><th>Score</th></tr>" + tallyRows(s.per_scenario);
+  $("perDomCard").classList.toggle("hidden", !s.per_domain);
+  if (s.per_domain) $("perDom").innerHTML = "<tr><th>Domain</th><th>Score</th></tr>" + tallyRows(s.per_domain);
+  const draw = () => {
+    const only = $("wrongOnly").checked;
+    $("review").innerHTML = res.review.filter(r => !only || !r.ok).map(r => {
+      const correct = r.correct_letter.split(", "), yours = r.your_letter.split(", ");
+      const status = r.accepted_note ? "Accepted" : r.ok ? "Correct" : r.answered ? "Wrong" : "Unanswered";
+      return `<div class="card rv">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+          <b>Q${r.number}</b><span class="muted">${esc(r.scenario)}${r.domain ? " · D" + r.domain : ""}</span>
+          <span class="tag ${r.ok ? "ok" : "bad"}">${status}</span>
+          ${r.select > 1 ? `<span class="tag">Select ${r.select === 2 ? "TWO" : r.select}</span>` : ""}
+          ${r.flagged ? '<span class="tag">Flagged</span>' : ""}
+        </div>
+        <div class="stem">${md(r.stem)}</div>
+        ${r.options.map(op => `<div class="opt ${correct.includes(op.letter) ? "right" : yours.includes(op.letter) ? "wrong" : ""}">
+          <span class="l">${op.letter})</span><span>${inline(op.text)}${yours.includes(op.letter) ? " <b>(your answer)</b>" : ""}</span></div>`).join("")}
+        ${r.accepted_note ? `<div class="why">${esc(r.accepted_note)}</div>` : ""}
+        <div class="why"><b>Why ${esc(r.correct_letter)}:</b> ${inline(r.why)}</div>
+      </div>`;
+    }).join("");
+  };
+  $("wrongOnly").checked = false;
+  $("wrongOnly").onchange = draw; draw();
+  show("results"); window.scrollTo(0, 0);
+}
+$("again").onclick = () => { show("start"); loadHistory(); };
+
+init().catch(err => { document.body.innerHTML = `<div class="wrap"><div class="card">Could not reach the server: ${esc(err.message)}</div></div>`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Claude certified Architect - Foundations prep courses on anthropic skilljar:
+
+https://anthropic-partners.skilljar.com/page/claude-certified-architect-foundations-prep-courses
+
+# guide readme from GitHub
+
+https://github.com/paullarionov/claude-certified-architect/blob/main/guide_en.md
+
+# Practice Questions
+
+https://www.certsafari.com/anthropic/claude-certified-architect-foundations
+
+# people Review
+
+https://www.reddit.com/r/ClaudeAI/comments/1u43exm/passed_the_claude_certified_architect_foundations/?rdt=56783
+
+https://www.reddit.com/r/ClaudeAI/comments/1w04zq6/passed_ccaf_on_my_second_attempt_sharing_what/?solution=21bf455b748ff93e21bf455b748ff93e&js_challenge=1&jsc_token=2824be10929bdc604753c70a67a1c331b2f9926f8d7eeb3fd463b6bafd4485c7&jsc_orig_r=
+
+# Official preperatoin course and guide 
+
+https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification
+
+# Other certification guide
+
+https://claudecertificationguide.com/

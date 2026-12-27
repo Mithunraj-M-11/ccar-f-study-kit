@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+
+# Simulator attempt results are personal: keep them local
+quiz/results/
+
+# Each learner's personal progress file (see CLAUDE.md)
+my-progress.md
+
+# Third-party material: not redistributed. Download from the sources in README.md
+docs/*.pdf
+docs/guide_en.md
+docs/official_exam_guide_v1.0.txt
+quiz/data/mock60.json
